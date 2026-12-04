@@ -10,7 +10,7 @@ export function AppleLogo({ className }: { className?: string }) {
 
 const RADIUS = 14.4;
 
-function useSvgId(prefix: string) {
+export function useSvgId(prefix: string) {
   return `${prefix}-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 }
 

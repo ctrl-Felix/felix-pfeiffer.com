@@ -1,73 +1,45 @@
 "use client";
 
-import { useState } from "react";
-import type { AviationDashboard as Dashboard } from "@/lib/aviationDashboard";
-import AirlineDetail from "./AirlineDetail";
-import KpiTable from "./KpiTable";
-import { metrics, type MetricId } from "./metrics";
-import RankingChart from "./RankingChart";
-import SectorSummary from "./SectorSummary";
+import type { AirlineRow, AviationDashboard as Dashboard } from "@/lib/aviationDashboard";
+import AirlineFacts from "./AirlineFacts";
+import { aviationMetrics } from "./aviationMetrics";
+import { formatEurMillions, formatPercent, priceNote } from "./formats";
+import SectorDashboard from "./SectorDashboard";
+import SummaryTiles, { sum } from "./SummaryTiles";
 
-const card = "rounded-xl bg-[#fbfbfd] p-3 shadow-[0_0_0_0.5px_rgba(0,0,0,0.06)]";
-const heading = "mb-2 text-xs font-medium uppercase tracking-wide text-black/45";
-
-function Footnote({ data }: { data: Dashboard }) {
-  const time = new Date(data.generated).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
-  return (
-    <p className="text-center text-[11px] leading-relaxed text-black/40">
-      Annual figures from each company&apos;s latest full-year results; profit measures follow each company&apos;s own definition. Amounts in EUR at{" "}
-      {data.fx.live ? "current" : "approximate"} rates (1 EUR = {data.fx.GBP.toFixed(4)} GBP, {data.fx.NOK.toFixed(3)} NOK).{" "}
-      {data.pricesLive ? `Share prices from Yahoo Finance, delayed, loaded ${time}.` : "Share prices are unavailable right now."} Not investment advice.
-    </p>
-  );
+function tiles(rows: AirlineRow[]) {
+  const revenue = sum(rows.map((row) => row.revenueEur));
+  const operatingProfit = sum(rows.map((row) => row.operatingProfitEur));
+  const marketCap = sum(rows.map((row) => row.marketCapEur));
+  const best = [...rows].sort((a, b) => b.operatingMargin - a.operatingMargin)[0];
+  return [
+    { label: "Combined revenue", value: formatEurMillions(revenue) },
+    { label: "Sector operating margin", value: revenue ? formatPercent((operatingProfit / revenue) * 100) : "n/a" },
+    { label: "Best operating margin", value: best ? `${best.name} ${formatPercent(best.operatingMargin)}` : "n/a" },
+    { label: "Combined market cap", value: marketCap ? formatEurMillions(marketCap) : "n/a" },
+  ];
 }
 
-export default function AviationDashboard({ data }: { data: Dashboard }) {
-  const [metricId, setMetricId] = useState<MetricId>("operatingMargin");
-  const [selected, setSelected] = useState<string | null>(null);
-  const metric = metrics.find((item) => item.id === metricId) ?? metrics[0];
-  const selectedRow = data.rows.find((row) => row.id === selected);
-  const toggle = (id: string) => setSelected((current) => (current === id ? null : id));
+function footnote(data: Dashboard) {
+  const rates = `${data.fx.live ? "current" : "approximate"} rates (1 EUR = ${data.fx.GBP.toFixed(4)} GBP, ${data.fx.NOK.toFixed(3)} NOK)`;
+  return `Annual figures from each company's latest full-year results; profit measures follow each company's own definition. Amounts in EUR at ${rates}. ${priceNote(data.pricesLive, data.generated)} Not investment advice.`;
+}
 
+export default function AviationDashboard({ data, openId, onOpen }: { data: Dashboard; openId: string | null; onOpen: (id: string) => void }) {
   return (
-    <div className="space-y-3">
-      <SectorSummary rows={data.rows} />
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Metric">
-        {metrics.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={item.id === metric.id}
-            onClick={() => setMetricId(item.id)}
-            className={`rounded-full px-2.5 py-1 text-[12px] ${item.id === metric.id ? "bg-[#0a6cf0] text-white" : "bg-black/5 text-black/70 hover:bg-black/10"}`}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-      <div className="grid gap-3 @2xl:grid-cols-[1fr_19rem]">
-        <section className={card}>
-          <h2 className={heading}>
-            {metric.label}
-            {metric.lowerIsBetter ? ", lowest first" : ""}
-          </h2>
-          {metric.live && !data.pricesLive ? (
-            <p className="py-6 text-center text-[13px] text-black/45">Needs share prices, which are unavailable right now.</p>
-          ) : (
-            <RankingChart rows={data.rows} metric={metric} selected={selected} onSelect={toggle} />
-          )}
-        </section>
-        <section className={card}>
-          <h2 className={heading}>Details</h2>
-          {selectedRow ? <AirlineDetail row={selectedRow} /> : <p className="text-[12px] text-black/45">Select an airline for its reported figures and source.</p>}
-        </section>
-      </div>
-      <section className={card}>
-        <h2 className={heading}>All KPIs</h2>
-        <KpiTable rows={data.rows} metric={metric} onMetric={setMetricId} selected={selected} onSelect={toggle} />
-      </section>
-      <Footnote data={data} />
-    </div>
+    <SectorDashboard
+      rows={data.rows}
+      pricesLive={data.pricesLive}
+      metrics={aviationMetrics}
+      initialMetric="operatingMargin"
+      entity="airline"
+      peers="airlines"
+      tag={(row) => row.model}
+      Facts={AirlineFacts}
+      summary={<SummaryTiles tiles={tiles(data.rows)} />}
+      footnote={footnote(data)}
+      openId={openId}
+      onOpen={onOpen}
+    />
   );
 }

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { airlines } from "../data/aviation";
-import { buildDashboard, buildRow, fxSymbols, majorUnits, toEur } from "./aviationDashboard";
+import { buildDashboard, buildRow, fxSymbols, toEur } from "./aviationDashboard";
+import { majorUnits } from "./listedPrice";
 import type { Quote } from "./marketData";
 
 const quote = (symbol: string, currency: string, price: number, history = [price]): Quote => ({

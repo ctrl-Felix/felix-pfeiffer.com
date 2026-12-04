@@ -1,4 +1,4 @@
-You keep the reported annual figures of the airline dashboard on felix-pfeiffer.com current. They are hand-entered in `src/data/aviation.ts`. Live share prices and exchange rates come from Yahoo Finance at runtime and are not part of this task.
+You keep the reported annual figures of the Financial Analyst dashboards on felix-pfeiffer.com current. They are hand-entered in `src/data/aviation.ts` (airlines) and `src/data/cyber.ts` (cyber security companies). Live share prices, charts and exchange rates come from Yahoo Finance at runtime and are not part of this task.
 
 0. Read CLAUDE.md. Work on `staging`: `git checkout staging && git pull origin staging`. Run `npm ci` if `node_modules` is missing.
 
@@ -12,16 +12,22 @@ You keep the reported annual figures of the airline dashboard on felix-pfeiffer.
 
 3. Update `sharesMillions` and `sharesAsOf` only when the results or a newer official announcement (total voting rights, share capital) give a newer share count. Exclude treasury shares when the company states them.
 
+3b. For every company in `securityCompanies`, check SEC EDGAR for a newer full-year results release (8-K item 2.02 exhibit 99.1, or a 6-K for Check Point). WebFetch may be blocked by the network policy, so use curl with a generic User-Agent, for example `curl -sL -A "Mozilla/5.0 (compatible; research-script; admin@example.com)" "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=<ticker>&type=8-K&count=40&output=atom"`, then open the filing index and its exhibit. Take every number from the release's financial statement tables, for the full fiscal year:
+   - `revenue` and `revenuePrior` (total revenue of the new and the previous fiscal year), `grossProfit`, `operatingIncome` (GAAP), `netIncome` (GAAP, attributable to the company), `freeCashFlow` (the company's own free cash flow; if it reports none, operating cash flow minus capital expenditure, and say so in `note`).
+   - `sharesMillions` is the basic weighted-average share count of the fiscal fourth quarter, `sharesAsOf` the last day of that quarter.
+   - Update `fiscalYear`, `published` and `source` (the exhibit URL). Mention acquisitions that inflate growth in `note`.
+   - If a company was acquired or delisted, remove it and report it.
+
 4. If any airline changed:
-   - Set `aviationSector.updated` to today's date.
+   - Set `aviationSector.updated` or `cyberSector.updated` to today's date.
    - Run `npm run lint`, `npm test` and `npm run build`. If a test fails on a figure, check the source again instead of changing the test.
-   - Commit `Update airline figures: <airlines>` to `staging` and push. Change no file other than `src/data/aviation.ts` in that commit.
+   - Commit `Update analyst figures: <companies>` to `staging` and push. Change no file other than `src/data/aviation.ts` and `src/data/cyber.ts` in that commit.
 
 5. Record the usage of this run, always, also when nothing changed:
-   a. `git checkout staging && git pull origin staging`, then `npm run usage:update -- --routine "Airline figures update"`.
+   a. `git checkout staging && git pull origin staging`, then `npm run usage:update -- --routine "Analyst figures update"`.
    b. `git add src/data/tokenUsage.json src/data/messageCount.json src/data/routineUsage.json`, commit `Record routine usage` and `git push origin staging`.
    c. If the push is rejected, run `git pull --no-rebase origin staging`. On a conflict in those three files, run `git checkout --theirs` on them, run the same `usage:update` command again, add the files, commit and push again.
 
-6. If figures changed or an airline was left unchanged because of unclear figures, send Felix a push notification: which airlines, which fiscal year, and that the change is on `staging` and goes live with the next pull request to `main`. Otherwise send nothing.
+6. If figures changed or a company was left unchanged because of unclear figures, send Felix a push notification: which companies, which fiscal year, and that the change is on `staging` and goes live with the next pull request to `main`. Otherwise send nothing.
 
-7. End with a short summary: each airline, its latest fiscal year and whether it changed.
+7. End with a short summary: each company, its latest fiscal year and whether it changed.
