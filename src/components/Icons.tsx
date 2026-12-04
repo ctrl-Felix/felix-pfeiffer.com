@@ -214,6 +214,17 @@ export function IpIcon() {
   );
 }
 
+export function FlightIcon() {
+  return (
+    <Tile id="fl" from="#6fd0ff" to="#1477d6">
+      <path
+        d="M51 15.5c-1.6-1.6-4.2-1.5-5.8.1l-6.6 6.6-17.3-5.3-3.6 3.6 13.9 8.6-7.2 7.2-5.6-1.3-2.7 2.7 7.6 4.4 4.4 7.6 2.7-2.7-1.3-5.6 7.2-7.2 8.6 13.9 3.6-3.6-5.3-17.3 6.6-6.6c1.6-1.6 1.7-4.2.1-5.8z"
+        fill="white"
+      />
+    </Tile>
+  );
+}
+
 export function ShieldIcon() {
   return (
     <Tile id="sh" from="#ff7a6b" to="#d6204a">
