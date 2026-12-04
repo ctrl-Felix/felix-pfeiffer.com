@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addDays, londonToday, maxDaysAhead, maxStayDays } from "@/lib/flightDates";
 import type { DayTrips, Trip, TripSearch } from "@/lib/flights";
 import { Section, ToolAbout } from "./ui";
-
-type Load<T> = { kind: "loading" } | { kind: "error"; message: string } | { kind: "done"; result: T };
 
 const regionNames = (() => {
   try {
@@ -30,13 +28,6 @@ const dayLabel = (date: string) =>
 const time = (iso: string) => iso.slice(11, 16);
 const stops = (count: number) => (count === 0 ? "direct" : `${count} stop${count > 1 ? "s" : ""}`);
 const pounds = (price: number) => `£${price.toLocaleString("en-GB")}`;
-
-async function load<T>(url: string): Promise<T> {
-  const response = await fetch(url);
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
-  return data;
-}
 
 function TripRow({ trip, affiliate, date }: { trip: Trip; affiliate: boolean; date?: string }) {
   const country = countryName(trip.country);
@@ -82,16 +73,13 @@ function Failed({ message }: { message: string }) {
   return <p className="rounded-xl bg-[#ff3b30]/10 px-4 py-3 text-[13px] text-[#c4281e]" role="alert">{message}</p>;
 }
 
-function DayTripList({ state }: { state: Load<DayTrips> }) {
-  if (state.kind === "loading") return <Loading label="Finding day trips…" />;
-  if (state.kind === "error") return <Failed message={state.message} />;
-  const { days, affiliate } = state.result;
+function DayTripList({ result }: { result: DayTrips }) {
   return (
     <div className="space-y-3">
-      <Section title="Cheapest day trip per day">
-        {days.map(({ date, trip }) =>
+      <Section title={`Cheapest day trip per day from ${dayLabel(result.start)}`}>
+        {result.days.map(({ date, trip }) =>
           trip ? (
-            <TripRow key={date} trip={trip} affiliate={affiliate} date={date} />
+            <TripRow key={date} trip={trip} affiliate={result.affiliate} date={date} />
           ) : (
             <div key={date} className="px-4 py-2.5 text-[13px]">
               <span className="block text-xs font-medium text-black/45">{dayLabel(date)}</span>
@@ -100,87 +88,171 @@ function DayTripList({ state }: { state: Load<DayTrips> }) {
           ),
         )}
       </Section>
-      <Note affiliate={affiliate} />
+      <Note affiliate={result.affiliate} />
     </div>
   );
 }
 
-function SearchResult({ state }: { state: Load<TripSearch> }) {
-  if (state.kind === "loading") return <Loading label="Searching flights…" />;
-  if (state.kind === "error") return <Failed message={state.message} />;
-  const { trips, affiliate, departure } = state.result;
-  const title = `Cheapest trips, ${dayLabel(departure)} to ${dayLabel(state.result.return)}`;
+function TripList({ result }: { result: TripSearch }) {
   return (
     <div className="space-y-3">
-      <Section title={title}>
-        {trips.length ? (
-          trips.map((trip) => <TripRow key={trip.destination} trip={trip} affiliate={affiliate} />)
+      <Section title={`Cheapest trips, ${dayLabel(result.departure)} to ${dayLabel(result.return)}`}>
+        {result.trips.length ? (
+          result.trips.map((trip) => <TripRow key={trip.destination} trip={trip} affiliate={result.affiliate} />)
         ) : (
           <p className="px-4 py-3 text-[13px] text-black/55">No fares found for these dates. Try dates closer to today or a few days earlier or later.</p>
         )}
       </Section>
-      <Note affiliate={affiliate} />
+      <Note affiliate={result.affiliate} />
     </div>
   );
 }
 
-export default function FlightsTool() {
-  const [today] = useState(londonToday);
-  const [departure, setDeparture] = useState(() => addDays(today, 7));
-  const [returning, setReturning] = useState(() => addDays(today, 9));
-  const [dayTrips, setDayTrips] = useState<Load<DayTrips>>({ kind: "loading" });
-  const [search, setSearch] = useState<Load<TripSearch> | null>(null);
+function Countdown({ until, onDone }: { until: number; onDone: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  const seconds = Math.max(0, Math.ceil((until - now) / 1000));
 
   useEffect(() => {
-    load<DayTrips>("/api/tools/flights")
-      .then((result) => setDayTrips({ kind: "done", result }))
-      .catch((error: unknown) => setDayTrips({ kind: "error", message: error instanceof Error ? error.message : "Something went wrong." }));
+    const timer = setInterval(() => setNow(Date.now()), 250);
+    return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (seconds === 0) onDone();
+  }, [seconds, onDone]);
+
+  return (
+    <p className="rounded-xl bg-[#ff9500]/12 px-4 py-3 text-[13px] text-[#a35f00]" role="status" aria-live="polite">
+      The search limit is reached. Your search runs automatically in {seconds} s.
+    </p>
+  );
+}
+
+type Mode = "trip" | "day";
+
+type Result = { mode: "trip"; result: TripSearch } | { mode: "day"; result: DayTrips };
+
+type State =
+  | { kind: "idle" }
+  | { kind: "loading" }
+  | { kind: "error"; message: string }
+  | { kind: "waiting"; until: number; mode: Mode; url: string }
+  | ({ kind: "done" } & Result);
+
+const answers = new Map<string, Result>();
+
+class Limited extends Error {
+  constructor(readonly retryAfter: number) {
+    super("limited");
+  }
+}
+
+async function fetchResult(mode: Mode, url: string): Promise<Result> {
+  const cached = answers.get(url);
+  if (cached) return cached;
+  const response = await fetch(url);
+  const data = await response.json();
+  if (response.status === 429 && typeof data.retryAfter === "number") throw new Limited(data.retryAfter);
+  if (!response.ok) throw new Error(data.error);
+  const result = { mode, result: data } as Result;
+  answers.set(url, result);
+  return result;
+}
+
+export default function FlightsTool() {
+  const [today] = useState(londonToday);
+  const [mode, setMode] = useState<Mode>("trip");
+  const [departure, setDeparture] = useState("");
+  const [returning, setReturning] = useState("");
+  const [dayStart, setDayStart] = useState("");
+  const [state, setState] = useState<State>({ kind: "idle" });
+  const latest = useRef(0);
+
+  const run = useCallback(async (runMode: Mode, url: string) => {
+    const id = ++latest.current;
+    setState({ kind: "loading" });
+    try {
+      const result = await fetchResult(runMode, url);
+      if (id === latest.current) setState({ kind: "done", ...result });
+    } catch (error) {
+      if (id !== latest.current) return;
+      if (error instanceof Limited) setState({ kind: "waiting", until: Date.now() + error.retryAfter * 1000, mode: runMode, url });
+      else setState({ kind: "error", message: error instanceof Error && error.message ? error.message : "Something went wrong." });
+    }
+  }, []);
+
+  const retry = useCallback(() => {
+    if (state.kind === "waiting") run(state.mode, state.url);
+  }, [state, run]);
 
   function changeDeparture(value: string) {
     setDeparture(value);
-    if (value && returning < value) setReturning(value);
+    if (value && (!returning || returning < value)) setReturning(value);
   }
 
-  async function submit(event: React.FormEvent) {
+  function submit(event: React.FormEvent) {
     event.preventDefault();
-    setSearch({ kind: "loading" });
-    try {
-      const query = new URLSearchParams({ departure, return: returning });
-      setSearch({ kind: "done", result: await load<TripSearch>(`/api/tools/flights?${query}`) });
-    } catch (error) {
-      setSearch({ kind: "error", message: error instanceof Error ? error.message : "Something went wrong." });
-    }
+    const query = mode === "trip" ? new URLSearchParams({ departure, return: returning }) : new URLSearchParams({ dayTrips: dayStart });
+    run(mode, `/api/tools/flights?${query}`);
+  }
+
+  function switchMode(next: Mode) {
+    latest.current++;
+    setMode(next);
+    setState({ kind: "idle" });
   }
 
   const input = "w-full rounded-lg bg-black/6 px-3 py-2 text-[13px] outline-none focus:ring-2 focus:ring-[#0a84ff]";
+  const ready = mode === "trip" ? Boolean(departure && returning) : Boolean(dayStart);
+  const tab = (value: Mode, label: string) => (
+    <button
+      type="button"
+      onClick={() => switchMode(value)}
+      aria-pressed={mode === value}
+      className={`flex-1 rounded-md px-3 py-1 text-[13px] ${mode === value ? "bg-white font-medium shadow-[0_0_0_0.5px_rgba(0,0,0,0.08),0_1px_2px_rgba(0,0,0,0.08)]" : "text-black/60"}`}
+    >
+      {label}
+    </button>
+  );
 
   return (
     <div className="space-y-4">
+      <div className="flex gap-1 rounded-lg bg-black/6 p-0.5">
+        {tab("trip", "Return trip")}
+        {tab("day", "Day trips")}
+      </div>
       <form onSubmit={submit} className="flex flex-wrap items-end gap-2">
-        <label className="min-w-32 flex-1 text-xs text-black/55">
-          Depart from London
-          <input type="date" required value={departure} min={today} max={addDays(today, maxDaysAhead)} onChange={(event) => changeDeparture(event.target.value)} className={`${input} mt-1`} />
-        </label>
-        <label className="min-w-32 flex-1 text-xs text-black/55">
-          Return
-          <input type="date" required value={returning} min={departure || today} max={departure ? addDays(departure, maxStayDays) : undefined} onChange={(event) => setReturning(event.target.value)} className={`${input} mt-1`} />
-        </label>
-        <button type="submit" disabled={!departure || !returning || search?.kind === "loading"} className="rounded-lg bg-[#0a84ff] px-4 py-2 text-[13px] font-medium text-white disabled:opacity-40">
+        {mode === "trip" ? (
+          <>
+            <label className="min-w-32 flex-1 text-xs text-black/55">
+              Depart from London
+              <input type="date" required value={departure} min={today} max={addDays(today, maxDaysAhead)} onChange={(event) => changeDeparture(event.target.value)} className={`${input} mt-1`} />
+            </label>
+            <label className="min-w-32 flex-1 text-xs text-black/55">
+              Return
+              <input type="date" required value={returning} min={departure || today} max={departure ? addDays(departure, maxStayDays) : undefined} onChange={(event) => setReturning(event.target.value)} className={`${input} mt-1`} />
+            </label>
+          </>
+        ) : (
+          <label className="min-w-32 flex-1 text-xs text-black/55">
+            First day
+            <input type="date" required value={dayStart} min={today} max={addDays(today, maxDaysAhead)} onChange={(event) => setDayStart(event.target.value)} className={`${input} mt-1`} />
+          </label>
+        )}
+        <button type="submit" disabled={!ready || state.kind === "loading" || state.kind === "waiting"} className="rounded-lg bg-[#0a84ff] px-4 py-2 text-[13px] font-medium text-white disabled:opacity-40">
           Search
         </button>
       </form>
-      {search ? (
-        <>
-          <button type="button" onClick={() => setSearch(null)} className="text-[13px] text-[#0a84ff]">‹ Day trips</button>
-          <SearchResult state={search} />
-        </>
-      ) : (
-        <>
-          <DayTripList state={dayTrips} />
-          <ToolAbout toolId="flights" />
-        </>
+      {state.kind === "idle" && (
+        <ToolAbout
+          toolId="flights"
+          intro={mode === "trip" ? "Choose when you leave London and when you come back to see the cheapest trips to anywhere." : "Choose a first day to see the cheapest direct day trip from London for each of the 7 days from then."}
+        />
       )}
+      {state.kind === "loading" && <Loading label="Searching flights…" />}
+      {state.kind === "waiting" && <Countdown key={state.until} until={state.until} onDone={retry} />}
+      {state.kind === "error" && <Failed message={state.message} />}
+      {state.kind === "done" && (state.mode === "trip" ? <TripList result={state.result} /> : <DayTripList result={state.result} />)}
     </div>
   );
 }
