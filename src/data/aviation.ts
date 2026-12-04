@@ -28,7 +28,7 @@ export const aviationSector = {
   id: "aviation",
   name: "Aviation",
   description: "Listed European airline groups compared on their latest annual report and live share prices.",
-  updated: "2026-11-09",
+  updated: "2026-12-04",
 };
 
 export const airlines: Airline[] = [
@@ -65,16 +65,16 @@ export const airlines: Airline[] = [
     fiscalYear: "2025",
     published: "2026-02",
     currency: "EUR",
-    revenue: 33_000,
-    operatingProfit: 2_003,
+    revenue: 33_007,
+    operatingProfit: 2_004,
     operatingProfitLabel: "Operating result",
-    netProfit: 1_750,
+    netProfit: 1_754,
     netProfitLabel: "Net income",
     passengers: 102.8,
     loadFactor: 87.2,
     sharesMillions: 262.6,
     sharesAsOf: "2026-03-31",
-    source: "https://www.globenewswire.com/news-release/2026/02/19/3240786/0/en/Full-Year-2025.html",
+    source: "https://ml-eu.globenewswire.com/Resource/Download/e17bb9bc-e339-4547-8466-d616af4326df",
   },
   {
     id: "iag",
