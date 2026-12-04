@@ -191,7 +191,7 @@ export const toolInfos: ToolInfo[] = [
         },
         {
           question: "Are my searches stored?",
-          answer: "No. The domain you enter is sent through this server to crt.sh, the result is cached for 30 minutes and never saved.",
+          answer: "No. The domain you enter is sent through this server to crt.sh, the result is cached for two hours and never saved.",
         },
       ],
     },
@@ -263,29 +263,29 @@ export const toolInfos: ToolInfo[] = [
   {
     id: "flights",
     name: "Cheap Flights from London",
-    description: "Find the cheapest return trip out of London for your dates, and the cheapest day trip for each of the next 14 days.",
+    description: "Find the cheapest return trip out of London for your dates, or the cheapest day trip for each day of a week.",
     keywords: ["flights", "cheap flights", "london", "day trip", "return flight", "airfare", "travel", "weekend"],
     updated: "2026-12-04",
     mcp: false,
     seo: {
       title: "Cheap Flights from London: Day Trips and Any Dates",
-      description: "Find the cheapest return flights from London to anywhere for your dates, plus the cheapest same day trip for each of the next 14 days. Free, no sign up.",
+      description: "Find the cheapest return flights from London to anywhere for your dates, or the cheapest same day trip for each day of a week. Free, no sign up.",
       heading: "Cheapest flights from London to anywhere",
       features: [
         "Cheapest return trip out of London for any two dates",
-        "Cheapest direct day trip for each of the next 14 days",
+        "Cheapest direct day trip for each of 7 days from a date you choose",
         "All London airports: Heathrow, Gatwick, Stansted, Luton, City and Southend",
         "Prices in pounds with airline and flight times",
         "Booking link for every fare",
       ],
       paragraphs: [
         "Pick a departure date and a return date and the tool lists the cheapest return flights out of London for exactly those dates, one fare per destination, sorted by price.",
-        "When you open the tool it shows day trips: for each of the next 14 days the cheapest direct return flight that leaves London and comes back the same day, with at least four hours at the destination.",
+        "For day trips, pick a first day and the tool shows, for each of the 7 days from then, the cheapest direct return flight that leaves London and comes back the same day, with at least four hours at the destination.",
         "Prices come from the Aviasales Data API by Travelpayouts. They are fares that Aviasales users found in the last 48 hours, so they can change and some dates have no fare. Your search is not stored.",
       ],
       steps: [
-        "Open the tool to see the cheapest day trip from London for each of the next 14 days.",
-        "Choose a departure date and a return date and press Search.",
+        "Choose Return trip and pick a departure and a return date, or choose Day trips and pick a first day.",
+        "Press Search.",
         "Compare the cheapest destinations and open a fare to check and book it on Aviasales.",
       ],
       faq: [
@@ -307,7 +307,7 @@ export const toolInfos: ToolInfo[] = [
         },
         {
           question: "Are my searches stored?",
-          answer: "No. The dates you pick are sent through this server to the Travelpayouts API, cached for 30 minutes and never saved.",
+          answer: "No. The dates you pick are sent through this server to the Travelpayouts API, cached for two hours and never saved.",
         },
       ],
     },

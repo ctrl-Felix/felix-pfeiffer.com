@@ -1,4 +1,5 @@
-import { addDays, londonToday } from "./flightDates";
+import { addDays } from "./flightDates";
+import { createLimiter, FlightsRateLimited, type Limiter } from "./flightLimiter";
 import { readSecret } from "./secrets";
 
 export type Trip = {
@@ -19,30 +20,33 @@ export type Trip = {
 
 export type TripSearch = { departure: string; return: string; currency: "GBP"; affiliate: boolean; trips: Trip[] };
 
-export type DayTrips = { currency: "GBP"; affiliate: boolean; days: { date: string; trip: Trip | null }[] };
+export type DayTrips = { start: string; currency: "GBP"; affiliate: boolean; days: { date: string; trip: Trip | null }[] };
 
 export type Fare = Omit<Trip, "city" | "country" | "airlineName"> & { durationTo: number | null };
 
 type Fetcher = typeof fetch;
 
-export type Source = { fetcher: Fetcher; token?: string; marker?: string };
+export type Source = { fetcher: Fetcher; token?: string; marker?: string; limiter?: Limiter };
 
 type Names = { cities: Map<string, { name: string; country: string | null }>; airlines: Map<string, string> };
 
 export class FlightsUnavailable extends Error {}
 
 export const origin = "LON";
-export const dayTripCount = 14;
+export const dayTripCount = 7;
+export const upstreamLimitPerMinute = 600;
 const apiBase = "https://api.travelpayouts.com";
 const bookingHost = "www.aviasales.com";
 const minGroundMinutes = 4 * 60;
-const fareTtlMs = 30 * 60_000;
+const fareTtlMs = 2 * 60 * 60_000;
+const maxCachedQueries = 2000;
 const namesTtlMs = 24 * 60 * 60_000;
 const searchResults = 20;
-const dayTripConcurrency = 4;
 const timeoutMs = 8000;
 
 const fareCache = new Map<string, { expires: number; fares: Fare[] }>();
+const inFlight = new Map<string, Promise<Fare[]>>();
+const upstreamLimiter = createLimiter(upstreamLimitPerMinute, 60_000);
 let namesCache: { expires: number; names: Promise<Names> } | null = null;
 
 const iataCode = /^[A-Z0-9]{2,3}$/;
@@ -118,10 +122,18 @@ export function cheapestDayTrip(fares: Fare[], date: string) {
   );
 }
 
-async function fetchFares({ fetcher, token, marker }: Source & { token: string }, departure: string, returning: string, dayTrip: boolean) {
-  const key = `${departure}|${returning}|${dayTrip}`;
+type Query = { departure: string; returning: string; dayTrip: boolean };
+
+type Api = Source & { token: string; limiter: Limiter };
+
+const queryKey = ({ departure, returning, dayTrip }: Query) => `${departure}|${returning}|${dayTrip}`;
+
+function cachedFares(key: string) {
   const hit = fareCache.get(key);
-  if (hit && hit.expires > Date.now()) return hit.fares;
+  return hit && hit.expires > Date.now() ? hit.fares : null;
+}
+
+async function requestFares({ fetcher, token, marker, limiter }: Api, { departure, returning, dayTrip }: Query) {
   const query = new URLSearchParams({
     origin,
     departure_at: departure,
@@ -139,11 +151,27 @@ async function fetchFares({ fetcher, token, marker }: Source & { token: string }
     cache: "no-store",
     headers: { Accept: "application/json", "X-Access-Token": token },
   });
+  limiter.observe(response.status, response.headers);
   if (!response.ok) throw new Error(`${response.status}`);
   const fares = parseFares(await response.json(), marker);
-  if (fareCache.size > 500) fareCache.clear();
-  fareCache.set(key, { expires: Date.now() + fareTtlMs, fares });
+  if (fareCache.size > maxCachedQueries) fareCache.clear();
+  fareCache.set(queryKey({ departure, returning, dayTrip }), { expires: Date.now() + fareTtlMs, fares });
   return fares;
+}
+
+function loadFares(api: Api, queries: Query[]) {
+  const missing = new Set(queries.map(queryKey).filter((key) => !cachedFares(key) && !inFlight.has(key)));
+  api.limiter.reserve(missing.size);
+  return queries.map((query) => {
+    const key = queryKey(query);
+    const hit = cachedFares(key);
+    if (hit) return Promise.resolve(hit);
+    const pending = inFlight.get(key);
+    if (pending) return pending;
+    const request = requestFares(api, query).finally(() => inFlight.delete(key));
+    inFlight.set(key, request);
+    return request;
+  });
 }
 
 export function parseNames(cities: unknown, airlines: unknown): Names {
@@ -199,36 +227,31 @@ export function withNames(fare: Fare, names: Names): Trip {
 
 const defaultSource = (): Source => ({ fetcher: fetch, token: readSecret("TRAVELPAYOUTS_TOKEN"), marker: readSecret("TRAVELPAYOUTS_MARKER") });
 
-function configured(source: Source) {
+function configured(source: Source): Api {
   if (!source.token) throw new FlightsUnavailable();
-  return { ...source, token: source.token };
+  return { ...source, token: source.token, limiter: source.limiter ?? upstreamLimiter };
 }
 
 export async function searchTrips(departure: string, returning: string, source = defaultSource()): Promise<TripSearch> {
   const api = configured(source);
-  const [fares, names] = await Promise.all([fetchFares(api, departure, returning, false), loadNames(api.fetcher)]);
+  const [request] = loadFares(api, [{ departure, returning, dayTrip: false }]);
+  const [fares, names] = await Promise.all([request, loadNames(api.fetcher)]);
   const trips = cheapestPerDestination(fares, departure, returning).map((fare) => withNames(fare, names));
   return { departure, return: returning, currency: "GBP", affiliate: Boolean(api.marker), trips };
 }
 
-export async function findDayTrips(source = defaultSource(), today = londonToday()): Promise<DayTrips> {
+export async function findDayTrips(start: string, source = defaultSource()): Promise<DayTrips> {
   const api = configured(source);
-  const dates = Array.from({ length: dayTripCount }, (_, index) => addDays(today, index + 1));
-  const names = loadNames(api.fetcher);
-  const results: { date: string; fare: Fare | null; failed: boolean }[] = [];
-  for (let start = 0; start < dates.length; start += dayTripConcurrency) {
-    const batch = dates.slice(start, start + dayTripConcurrency);
-    results.push(
-      ...(await Promise.all(
-        batch.map((date) =>
-          fetchFares(api, date, date, true)
-            .then((fares) => ({ date, fare: cheapestDayTrip(fares, date), failed: false }))
-            .catch(() => ({ date, fare: null, failed: true })),
-        ),
-      )),
-    );
-  }
-  if (results.every((result) => result.failed)) throw new Error("all failed");
-  const resolved = await names;
-  return { currency: "GBP", affiliate: Boolean(api.marker), days: results.map(({ date, fare }) => ({ date, trip: fare ? withNames(fare, resolved) : null })) };
+  const dates = Array.from({ length: dayTripCount }, (_, index) => addDays(start, index));
+  const requests = loadFares(api, dates.map((date) => ({ departure: date, returning: date, dayTrip: true })));
+  const [results, names] = await Promise.all([Promise.allSettled(requests), loadNames(api.fetcher)]);
+  const limited = results.flatMap((result) => (result.status === "rejected" && result.reason instanceof FlightsRateLimited ? [result.reason] : []));
+  if (limited.length) throw new FlightsRateLimited(Math.max(...limited.map((error) => error.retryAfter)));
+  if (results.every((result) => result.status === "rejected")) throw new Error("all failed");
+  const days = dates.map((date, index) => {
+    const result = results[index];
+    const fare = result.status === "fulfilled" ? cheapestDayTrip(result.value, date) : null;
+    return { date, trip: fare ? withNames(fare, names) : null };
+  });
+  return { start, currency: "GBP", affiliate: Boolean(api.marker), days };
 }

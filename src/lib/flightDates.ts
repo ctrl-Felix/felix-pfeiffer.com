@@ -27,3 +27,10 @@ export function validateDates(departure: string, returning: string, today = lond
   if (returning > addDays(departure, maxStayDays)) return `Trips can be at most ${maxStayDays} days long.`;
   return null;
 }
+
+export function validateDayTripStart(start: string, today = londonToday()) {
+  if (!isRealDate(start)) return "Choose a date.";
+  if (start < today) return "The date is in the past.";
+  if (start > addDays(today, maxDaysAhead)) return `Choose a date within the next ${maxDaysAhead} days.`;
+  return null;
+}

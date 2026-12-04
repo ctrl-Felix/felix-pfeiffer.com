@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, londonToday, validateDates } from "./flightDates";
+import { addDays, londonToday, validateDates, validateDayTripStart } from "./flightDates";
+import { createLimiter, FlightsRateLimited } from "./flightLimiter";
 import { bookingLink, cheapestDayTrip, cheapestPerDestination, findDayTrips, FlightsUnavailable, parseFares, parseNames, searchTrips, withNames } from "./flights";
 
 const ticket = (overrides: Record<string, unknown> = {}) => ({
@@ -44,6 +45,13 @@ test("validateDates accepts real trips and rejects the rest", () => {
   ]) {
     assert.ok(validateDates(departure, returning, today), `${departure} ${returning}`);
   }
+});
+
+test("validateDayTripStart accepts today up to the booking horizon", () => {
+  assert.equal(validateDayTripStart("2026-12-04", "2026-12-04"), null);
+  assert.ok(validateDayTripStart("2026-12-03", "2026-12-04"));
+  assert.ok(validateDayTripStart("2027-12-04", "2026-12-04"));
+  assert.ok(validateDayTripStart("soon", "2026-12-04"));
 });
 
 test("parseFares keeps valid tickets and drops broken ones", () => {
@@ -112,46 +120,80 @@ test("withNames adds city, country and airline names", () => {
   assert.equal(withNames({ ...fare, destination: "XXX" }, names).city, "XXX");
 });
 
-function fakeApi(requests: string[], tickets: (url: URL) => unknown[]) {
+function fakeApi(requests: string[], tickets: (url: URL) => unknown[], headers: Record<string, string> = {}, status = 200) {
   return (async (input: string | URL | Request, init?: RequestInit) => {
     const url = new URL(String(input));
-    requests.push(url.pathname);
     if (url.pathname === "/data/en/cities.json") return Response.json([{ code: "BCN", name: "Barcelona", country_code: "ES" }]);
     if (url.pathname === "/data/en/airlines.json") return Response.json([{ code: "U2", name: "easyJet" }]);
+    requests.push(`${url.searchParams.get("departure_at")}|${url.searchParams.get("return_at")}`);
     assert.equal(new Headers(init?.headers).get("X-Access-Token"), "test-token");
     assert.equal(url.searchParams.get("token"), null);
     assert.equal(url.searchParams.get("origin"), "LON");
-    return Response.json({ success: true, currency: "gbp", data: tickets(url) });
+    if (status !== 200) return Response.json({ error: "limited" }, { status, headers });
+    return Response.json({ success: true, currency: "gbp", data: tickets(url) }, { headers });
   }) as typeof fetch;
 }
 
+const sameDay = (url: URL) => {
+  const date = url.searchParams.get("departure_at");
+  return [ticket({ departure_at: `${date}T06:30:00+00:00`, return_at: `${date}T21:10:00+01:00` })];
+};
+
 test("searchTrips and findDayTrips need a token and send it in a header", async () => {
   await assert.rejects(searchTrips("2026-12-10", "2026-12-12", { fetcher: fakeApi([], () => []) }), FlightsUnavailable);
-  await assert.rejects(findDayTrips({ fetcher: fakeApi([], () => []) }), FlightsUnavailable);
+  await assert.rejects(findDayTrips("2026-12-10", { fetcher: fakeApi([], () => []) }), FlightsUnavailable);
   const requests: string[] = [];
   const search = await searchTrips("2026-12-20", "2026-12-22", {
     fetcher: fakeApi(requests, () => [ticket({ departure_at: "2026-12-20T06:30:00+00:00", return_at: "2026-12-22T21:10:00+01:00" })]),
     token: "test-token",
     marker: "123",
+    limiter: createLimiter(600, 60_000),
   });
   assert.equal(search.trips[0].city, "Barcelona");
   assert.equal(search.trips[0].airlineName, "easyJet");
   assert.equal(search.affiliate, true);
   assert.match(search.trips[0].link, /marker=123$/);
-  const days = await findDayTrips(
-    {
-      fetcher: fakeApi(requests, (url) => {
-        const date = url.searchParams.get("departure_at");
-        assert.equal(url.searchParams.get("return_at"), date);
-        assert.equal(url.searchParams.get("direct"), "true");
-        return [ticket({ departure_at: `${date}T06:30:00+00:00`, return_at: `${date}T21:10:00+01:00` })];
-      }),
-      token: "test-token",
-    },
-    "2026-12-04",
-  );
+  const days = await findDayTrips("2027-01-04", {
+    fetcher: fakeApi(requests, (url) => {
+      assert.equal(url.searchParams.get("return_at"), url.searchParams.get("departure_at"));
+      assert.equal(url.searchParams.get("direct"), "true");
+      return sameDay(url);
+    }),
+    token: "test-token",
+    limiter: createLimiter(600, 60_000),
+  });
   assert.equal(days.affiliate, false);
-  assert.equal(days.days.length, 14);
-  assert.equal(days.days[0].date, "2026-12-05");
+  assert.deepEqual(days.days.map((day) => day.date), ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10"]);
   assert.ok(days.days.every((day) => day.trip?.city === "Barcelona"));
+});
+
+test("results are cached and identical searches share one request", async () => {
+  const requests: string[] = [];
+  const source = { fetcher: fakeApi(requests, sameDay), token: "test-token", limiter: createLimiter(600, 60_000) };
+  await Promise.all([findDayTrips("2027-02-01", source), findDayTrips("2027-02-01", source), searchTrips("2027-02-03", "2027-02-03", source)]);
+  assert.equal(requests.length, 8);
+  await findDayTrips("2027-02-03", source);
+  assert.equal(requests.length, 10);
+  await searchTrips("2027-02-03", "2027-02-03", source);
+  assert.equal(requests.length, 10);
+});
+
+test("searches wait for the upstream rate limit instead of calling", async () => {
+  const requests: string[] = [];
+  const limiter = createLimiter(10, 60_000);
+  const source = { fetcher: fakeApi(requests, sameDay), token: "test-token", limiter };
+  await findDayTrips("2027-03-01", source);
+  await assert.rejects(findDayTrips("2027-03-10", source), (error) => error instanceof FlightsRateLimited && error.retryAfter > 0 && error.retryAfter <= 60);
+  assert.equal(requests.length, 7);
+  await findDayTrips("2027-03-01", source);
+  assert.equal(requests.length, 7);
+});
+
+test("an upstream 429 or an empty budget pauses calls until the reset", async () => {
+  const requests: string[] = [];
+  const limiter = createLimiter(600, 60_000);
+  const blocked = { fetcher: fakeApi(requests, sameDay, { "x-rate-limit-remaining": "0", "x-rate-limit-reset": "17" }, 429), token: "test-token", limiter };
+  await assert.rejects(searchTrips("2027-04-01", "2027-04-03", blocked), (error) => error instanceof FlightsRateLimited && error.retryAfter === 17);
+  await assert.rejects(searchTrips("2027-04-02", "2027-04-03", blocked), FlightsRateLimited);
+  assert.equal(requests.length, 1);
 });
