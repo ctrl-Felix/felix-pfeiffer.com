@@ -4,6 +4,7 @@ export type ToolInfo = {
   description: string;
   keywords: string[];
   updated: string;
+  mcp: boolean;
   seo: {
     title: string;
     description: string;
@@ -22,6 +23,7 @@ export const toolInfos: ToolInfo[] = [
     description: "Look up who registered a domain, when it expires and which name servers it uses.",
     keywords: ["domain", "dns", "rdap", "registrar", "nameserver", "lookup"],
     updated: "2026-10-10",
+    mcp: true,
     seo: {
       title: "Free Whois Lookup: Domain Registrar and Expiry Date",
       description:
@@ -79,6 +81,7 @@ export const toolInfos: ToolInfo[] = [
     description: "Look up the DNS records of a domain: addresses, mail servers, TXT and CAA.",
     keywords: ["dns", "records", "mx", "txt", "spf", "dmarc", "caa", "nameserver", "lookup"],
     updated: "2026-10-10",
+    mcp: true,
     seo: {
       title: "Free DNS Lookup: A, MX, NS, TXT and CAA Records",
       description:
@@ -137,6 +140,7 @@ export const toolInfos: ToolInfo[] = [
     description: "Find the subdomains of a domain in certificate transparency logs and DNS.",
     keywords: ["subdomain", "subdomains", "finder", "enumeration", "discovery", "certificate transparency", "crt.sh", "dns", "ssl", "tls", "recon"],
     updated: "2026-10-11",
+    mcp: true,
     seo: {
       title: "Free Subdomain Finder: Certificate Transparency Search",
       description:
@@ -198,6 +202,7 @@ export const toolInfos: ToolInfo[] = [
     description: "Look up who owns an IP address: network, ASN, organization, country and reverse DNS.",
     keywords: ["ip", "ip lookup", "ip whois", "asn", "bgp", "subnet", "cidr", "rdap", "reverse dns", "ptr", "network", "owner", "isp"],
     updated: "2026-10-11",
+    mcp: true,
     seo: {
       title: "Free IP Lookup: IP Whois, ASN, Subnet and Owner",
       description:
@@ -255,17 +260,69 @@ export const toolInfos: ToolInfo[] = [
       ],
     },
   },
+  {
+    id: "flights",
+    name: "Cheap Flights from London",
+    description: "Find the cheapest return trip out of London for your dates, and the cheapest day trip for each of the next 14 days.",
+    keywords: ["flights", "cheap flights", "london", "day trip", "return flight", "airfare", "travel", "weekend"],
+    updated: "2026-12-04",
+    mcp: false,
+    seo: {
+      title: "Cheap Flights from London: Day Trips and Any Dates",
+      description: "Find the cheapest return flights from London to anywhere for your dates, plus the cheapest same day trip for each of the next 14 days. Free, no sign up.",
+      heading: "Cheapest flights from London to anywhere",
+      features: [
+        "Cheapest return trip out of London for any two dates",
+        "Cheapest direct day trip for each of the next 14 days",
+        "All London airports: Heathrow, Gatwick, Stansted, Luton, City and Southend",
+        "Prices in pounds with airline and flight times",
+        "Booking link for every fare",
+      ],
+      paragraphs: [
+        "Pick a departure date and a return date and the tool lists the cheapest return flights out of London for exactly those dates, one fare per destination, sorted by price.",
+        "When you open the tool it shows day trips: for each of the next 14 days the cheapest direct return flight that leaves London and comes back the same day, with at least four hours at the destination.",
+        "Prices come from the Aviasales Data API by Travelpayouts. They are fares that Aviasales users found in the last 48 hours, so they can change and some dates have no fare. Your search is not stored.",
+      ],
+      steps: [
+        "Open the tool to see the cheapest day trip from London for each of the next 14 days.",
+        "Choose a departure date and a return date and press Search.",
+        "Compare the cheapest destinations and open a fare to check and book it on Aviasales.",
+      ],
+      faq: [
+        {
+          question: "Which London airports are included?",
+          answer: "All of them. The search uses the city code LON, which covers Heathrow, Gatwick, Stansted, Luton, London City and Southend.",
+        },
+        {
+          question: "What counts as a day trip?",
+          answer: "A direct return flight that leaves London and comes back on the same day, with at least four hours between landing and the flight home.",
+        },
+        {
+          question: "Are the prices live?",
+          answer: "No. They are the cheapest fares Aviasales users found in the last 48 hours. Check the final price on the booking page before you pay.",
+        },
+        {
+          question: "Why is there no fare for some days?",
+          answer: "The price data only contains fares that someone searched for recently. Dates far ahead or quiet routes often have no recent search.",
+        },
+        {
+          question: "Are my searches stored?",
+          answer: "No. The dates you pick are sent through this server to the Travelpayouts API, cached for 30 minutes and never saved.",
+        },
+      ],
+    },
+  },
 ];
 
 export const toolsHub = {
   path: "/tools",
-  updated: "2026-10-11",
+  updated: "2026-12-04",
   title: "Free Online Tools: Whois, DNS, IP and Subdomain Lookup",
   description: "Free online security tools: whois lookup, DNS records, subdomain finder and IP lookup. No sign up, nothing stored, usable from AI assistants through MCP.",
   heading: "Free online tools",
   intro:
-    "Small, free tools to check domains: look up who registered a domain and when it expires, read its DNS records, find its subdomains in certificate transparency logs or see who owns an IP address. No account, no tracking of your lookups, and every tool is also available to AI assistants through one open MCP server.",
-  keywords: ["free online tools", "whois lookup", "dns lookup", "subdomain finder", "ip lookup", "asn lookup", "domain tools", "security tools", "mcp server"],
+    "Small, free tools to check domains: look up who registered a domain and when it expires, read its DNS records, find its subdomains in certificate transparency logs or see who owns an IP address. There is also a finder for the cheapest flights out of London. No account, no tracking of your lookups, and the domain and IP tools are also available to AI assistants through one open MCP server.",
+  keywords: ["free online tools", "whois lookup", "dns lookup", "subdomain finder", "ip lookup", "asn lookup", "domain tools", "security tools", "mcp server", "cheap flights from london"],
 };
 
 export const findToolInfo = (id: string) => toolInfos.find((tool) => tool.id === id);
