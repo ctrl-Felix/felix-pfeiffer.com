@@ -8,6 +8,7 @@ export const trackTargets = {
   vulnerabilities: "Vulnerability tracker",
   tools: "Tools",
   analyst: "Financial Analyst",
+  flights: "Cheap Flights",
   stats: "Stats",
   paths: "Public paths",
   tokens: "Token usage",
