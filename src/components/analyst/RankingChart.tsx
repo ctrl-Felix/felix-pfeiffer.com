@@ -1,7 +1,8 @@
-import type { AirlineRow } from "@/lib/aviationDashboard";
-import { ranked, type Metric } from "./metrics";
+import { ranked, type DashboardRow, type Metric } from "./formats";
 
-export default function RankingChart({ rows, metric, selected, onSelect }: { rows: AirlineRow[]; metric: Metric; selected: string | null; onSelect: (id: string) => void }) {
+type Props<Row extends DashboardRow> = { rows: Row[]; metric: Metric<Row>; entity: string; onOpen: (id: string) => void };
+
+export default function RankingChart<Row extends DashboardRow>({ rows, metric, entity, onOpen }: Props<Row>) {
   const list = ranked(rows, metric);
   const values = list.map((row) => metric.value(row)).filter((value): value is number => value !== null);
   const low = Math.min(0, ...values);
@@ -10,7 +11,7 @@ export default function RankingChart({ rows, metric, selected, onSelect }: { row
   const zero = ((0 - low) / span) * 100;
 
   return (
-    <ul className="space-y-1.5" aria-label={`${metric.label} by airline`}>
+    <ul className="space-y-1.5" aria-label={`${metric.label} by ${entity}`}>
       {list.map((row) => {
         const value = metric.value(row);
         const left = value === null ? zero : ((Math.min(value, 0) - low) / span) * 100;
@@ -19,9 +20,9 @@ export default function RankingChart({ rows, metric, selected, onSelect }: { row
           <li key={row.id}>
             <button
               type="button"
-              onClick={() => onSelect(row.id)}
+              onClick={() => onOpen(row.id)}
               title={value === null ? `${row.name}: not available` : `${row.name}: ${metric.format(value)}`}
-              className={`grid w-full grid-cols-[7.5rem_1fr_4.5rem] items-center gap-2 rounded-md px-1.5 py-0.5 text-left text-[12px] hover:bg-black/5 ${selected === row.id ? "bg-[#0a84ff]/10" : ""}`}
+              className={`grid w-full grid-cols-[7.5rem_1fr_4.5rem] items-center gap-2 rounded-md px-1.5 py-0.5 text-left text-[12px] hover:bg-black/5`}
             >
               <span className="truncate font-medium">{row.name}</span>
               <span className="relative h-3.5">

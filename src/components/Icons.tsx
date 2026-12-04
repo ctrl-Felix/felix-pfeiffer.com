@@ -10,7 +10,7 @@ export function AppleLogo({ className }: { className?: string }) {
 
 const RADIUS = 14.4;
 
-function useSvgId(prefix: string) {
+export function useSvgId(prefix: string) {
   return `${prefix}-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
 }
 
@@ -210,6 +210,17 @@ export function IpIcon() {
         <path d="M32 50s-13-12.5-13-23a13 13 0 0 1 26 0c0 10.5-13 23-13 23z" />
       </g>
       <text x="32" y="31" textAnchor="middle" fontFamily="ui-sans-serif, system-ui, sans-serif" fontSize="10.5" fontWeight="700" fill="white">IP</text>
+    </Tile>
+  );
+}
+
+export function FlightIcon() {
+  return (
+    <Tile id="fl" from="#6fd0ff" to="#1477d6">
+      <path
+        d="M51 15.5c-1.6-1.6-4.2-1.5-5.8.1l-6.6 6.6-17.3-5.3-3.6 3.6 13.9 8.6-7.2 7.2-5.6-1.3-2.7 2.7 7.6 4.4 4.4 7.6 2.7-2.7-1.3-5.6 7.2-7.2 8.6 13.9 3.6-3.6-5.3-17.3 6.6-6.6c1.6-1.6 1.7-4.2.1-5.8z"
+        fill="white"
+      />
     </Tile>
   );
 }

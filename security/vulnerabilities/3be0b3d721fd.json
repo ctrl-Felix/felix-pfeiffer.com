@@ -1,0 +1,18 @@
+{
+  "id": "3be0b3d721fd",
+  "title": "openssl: OpenSSL: Denial of Service via unbounded out-of-order QUIC stream fragment buffering",
+  "explanation": "Issue summary: A QUIC peer that sends many small out-of-order STREAM fragments while withholding the first byte of the stream may cause OpenSSL to buffer a large number of reassembly nodes occupying much larger memory than the actual data sent. Impact summary: A remote peer can pin large amounts of memory on a server that accepts incoming QUIC streams, potentially exhausting memory and causing Denial of Service. CWE: CWE-770: Allocation of Resources Without Limits or Throttling Description: QUIC receive flow control limits the highest byte offset a peer may reach on a stream. It does not limit how many out-of-order fragments the receiver buffers. OpenSSL allocates a reassembly node for each non-adjacent STREAM fragment and never caps the count. A peer that opens a stream and sends many one-byte fragments at increasing offsets, while withholding the first byte, makes the receiver retain one node per fragment without delivering any data. Only applications that accept incoming streams are exposed. With the default policy, which rejects peer-initiated streams, the stream is torn down before state accumulates. Because the read side never advances past the missing prefix, the flow contr…",
+  "severity": "low",
+  "cvss": {
+    "score": 3.7,
+    "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:N/A:L"
+  },
+  "scanner": "trivy",
+  "identifier": "CVE-2026-84785",
+  "location": "libssl3 3.5.9-r0",
+  "url": "https://avd.aquasec.com/nvd/cve-2026-84785",
+  "detected": "2026-12-04",
+  "status": "fixed",
+  "fixed": "2026-12-04",
+  "pullRequest": 59
+}

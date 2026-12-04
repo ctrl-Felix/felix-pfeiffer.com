@@ -1,0 +1,18 @@
+{
+  "id": "3b770d341387",
+  "title": "busybox: BusyBox: Information disclosure via unconfigured HTTP daemon document root",
+  "explanation": "Alpine Linux busybox-extras-openrc 1.38.0-r8 starts BusyBox httpd without an explicit document root or reduced-privilege user when HTTPD_OPTS is unset. In the validated standard OpenRC boot path, the service runs as UID/GID 0 with / as its working directory and listens on port 80. Because BusyBox uses its current directory as the default HTTP home, an unauthenticated network client can retrieve URL-addressable files and special filesystem objects that the root process can open. Installed busybox-binsh 1.37.0-r31, fixed in 1.37.0-r32.",
+  "severity": "high",
+  "cvss": {
+    "score": 7.5,
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"
+  },
+  "scanner": "trivy",
+  "identifier": "CVE-2026-140044",
+  "location": "busybox-binsh 1.37.0-r31",
+  "url": "https://avd.aquasec.com/nvd/cve-2026-140044",
+  "detected": "2026-12-04",
+  "status": "fixed",
+  "fixed": "2026-12-04",
+  "pullRequest": 59
+}

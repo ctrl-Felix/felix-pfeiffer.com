@@ -1,0 +1,18 @@
+{
+  "id": "0b05752d7eb7",
+  "title": "openssl: openssl: Denial of Service via memory leak in QUIC stream handling",
+  "explanation": "Issue summary: A QUIC server that rejects a stream opened by the peer may retain that stream's state for the lifetime of the connection if the peer resets the stream before the rejection is signalled, even though the peer's stream credit is returned. Impact summary: A remote client that completes a QUIC handshake can repeatedly open and reset streams, causing server memory to grow without bound until the process runs out of memory and every connection on it is lost. This is a Denial of Service. CWE: CWE-401: Missing Release of Memory after Effective Lifetime Description: QUIC servers track each stream the peer opens. When the incoming stream policy rejects a stream, OpenSSL schedules a STOP_SENDING frame, marks the stream deleted and returns the peer's stream credit. A deleted stream is collected only once its receive part is fully drained, which for a rejected stream means the STOP_SENDING has been acknowledged. If the peer sends RESET_STREAM first, the reset cancels the pending STOP_SENDING, so it is never sent or acknowledged and the stream is never collected. The default configuration reaches this path. Once a connection has a default stream, meaning the application has read f…",
+  "severity": "high",
+  "cvss": {
+    "score": 7.5,
+    "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H"
+  },
+  "scanner": "trivy",
+  "identifier": "CVE-2026-124709",
+  "location": "libssl3 3.5.9-r0",
+  "url": "https://avd.aquasec.com/nvd/cve-2026-124709",
+  "detected": "2026-12-04",
+  "status": "fixed",
+  "fixed": "2026-12-04",
+  "pullRequest": 59
+}

@@ -1,0 +1,16 @@
+export type Tile = { label: string; value: string };
+
+export const sum = (values: (number | null)[]) => values.reduce<number>((total, value) => total + (value ?? 0), 0);
+
+export default function SummaryTiles({ tiles }: { tiles: Tile[] }) {
+  return (
+    <div className="grid grid-cols-2 gap-2 @2xl:grid-cols-4">
+      {tiles.map((tile) => (
+        <div key={tile.label} className="rounded-xl bg-white/85 px-3 py-2.5 shadow-[0_0_0_0.5px_rgba(0,0,0,0.06)]">
+          <div className="truncate text-[15px] font-semibold tabular-nums">{tile.value}</div>
+          <div className="text-[11px] text-black/50">{tile.label}</div>
+        </div>
+      ))}
+    </div>
+  );
+}

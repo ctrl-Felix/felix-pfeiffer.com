@@ -1,17 +1,25 @@
-import type { AirlineRow } from "@/lib/aviationDashboard";
-import { formatPrice, formatSigned, metrics, ranked, type Metric, type MetricId } from "./metrics";
+import { changeTone, formatPrice, formatSigned, ranked, type DashboardRow, type Metric } from "./formats";
 import Sparkline from "./Sparkline";
 
-const changeTone = (value: number | null) => (value === null ? "text-black/35" : value >= 0 ? "text-[#0a7d3b]" : "text-[#c4281e]");
 
-export default function KpiTable({ rows, metric, onMetric, selected, onSelect }: { rows: AirlineRow[]; metric: Metric; onMetric: (id: MetricId) => void; selected: string | null; onSelect: (id: string) => void }) {
+type Props<Row extends DashboardRow> = {
+  rows: Row[];
+  metrics: Metric<Row>[];
+  metric: Metric<Row>;
+  caption: (row: Row) => string;
+  nameHeading: string;
+  onMetric: (id: string) => void;
+  onOpen: (id: string) => void;
+};
+
+export default function KpiTable<Row extends DashboardRow>({ rows, metrics, metric, caption, nameHeading, onMetric, onOpen }: Props<Row>) {
   const list = ranked(rows, metric);
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[860px] border-collapse text-[12px]">
+      <table className="w-full border-collapse text-[12px]" style={{ minWidth: 320 + metrics.length * 60 }}>
         <thead>
           <tr className="text-left text-[11px] text-black/50">
-            <th className="sticky left-0 bg-[#fbfbfd] px-2 py-1.5 font-medium">Airline</th>
+            <th className="sticky left-0 bg-[#fbfbfd] px-2 py-1.5 font-medium">{nameHeading}</th>
             <th className="px-2 py-1.5 text-right font-medium">Price</th>
             <th className="px-2 py-1.5 text-right font-medium">1D</th>
             <th className="px-2 py-1.5 font-medium">1Y trend</th>
@@ -27,10 +35,12 @@ export default function KpiTable({ rows, metric, onMetric, selected, onSelect }:
         </thead>
         <tbody>
           {list.map((row) => (
-            <tr key={row.id} onClick={() => onSelect(row.id)} className={`cursor-default border-t border-black/8 ${selected === row.id ? "bg-[#0a84ff]/10" : "hover:bg-black/4"}`}>
+            <tr key={row.id} onClick={() => onOpen(row.id)} className="cursor-pointer border-t border-black/8 hover:bg-black/4">
               <th scope="row" className="sticky left-0 bg-[#fbfbfd] px-2 py-1.5 text-left font-medium">
-                <span className="block whitespace-nowrap">{row.name}</span>
-                <span className="block text-[10px] font-normal text-black/45">{row.ticker} · {row.model}</span>
+                <button type="button" className="block whitespace-nowrap text-left hover:underline">
+                  {row.name}
+                </button>
+                <span className="block text-[10px] font-normal text-black/45">{caption(row)}</span>
               </th>
               <td className="whitespace-nowrap px-2 py-1.5 text-right tabular-nums">{row.price !== null && row.priceCurrency ? formatPrice(row.price, row.priceCurrency) : "–"}</td>
               <td className={`px-2 py-1.5 text-right tabular-nums ${changeTone(row.dayChange)}`}>{row.dayChange === null ? "–" : formatSigned(row.dayChange)}</td>

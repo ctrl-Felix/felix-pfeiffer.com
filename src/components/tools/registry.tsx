@@ -1,6 +1,7 @@
-import { DnsIcon, IpIcon, SubdomainIcon, WhoisIcon } from "@/components/Icons";
+import { DnsIcon, FlightIcon, IpIcon, SubdomainIcon, WhoisIcon } from "@/components/Icons";
 import { toolInfos, type ToolInfo } from "@/data/tools";
 import DnsTool from "./DnsTool";
+import FlightsTool from "./FlightsTool";
 import IpTool from "./IpTool";
 import SubdomainTool from "./SubdomainTool";
 import type { ToolProps } from "./toolNavigation";
@@ -16,6 +17,7 @@ const parts: Record<string, Pick<Tool, "Icon" | "Component">> = {
   dns: { Icon: DnsIcon, Component: DnsTool },
   subdomains: { Icon: SubdomainIcon, Component: SubdomainTool },
   ip: { Icon: IpIcon, Component: IpTool },
+  flights: { Icon: FlightIcon, Component: FlightsTool },
 };
 
 export const tools: Tool[] = toolInfos.map((info) => ({ ...info, ...parts[info.id] }));
