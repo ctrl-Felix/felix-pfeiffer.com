@@ -12,7 +12,7 @@
   "location": "libcrypto3 3.5.9-r0",
   "url": "https://avd.aquasec.com/nvd/cve-2026-84786",
   "detected": "2026-12-04",
-  "status": "open",
-  "fixed": null,
+  "status": "fixed",
+  "fixed": "2026-12-04",
   "pullRequest": 59
 }
