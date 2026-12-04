@@ -1,0 +1,18 @@
+{
+  "id": "e241308f208a",
+  "title": "openssl: openssl: Message forgery via improper processing of additional authenticated data in AES-SIV",
+  "explanation": "Issue summary: An application that passes additional authenticated data to EVP_EncryptUpdate() or EVP_DecryptUpdate() after the plaintext when using AES-SIV may have that data excluded from authentication, while the call still reports success. Impact summary: Data an application intended to authenticate within a message is silently left unauthenticated. An attacker can forge the AAD in messages sent or received by such an application. CWE: CWE-345: Insufficient Verification of Data Authenticity Description: AES-SIV in the default provider is an AEAD mode, and EVP_EncryptUpdate() and EVP_DecryptUpdate() are expected to fold every piece of additional authenticated data (AAD) into the S2V state before the tag is computed. When an application supplies AAD after the plaintext, aes_siv_cipher() still hands it to ossl_siv128_aad(), but the tag has already been computed and that state is never read again. The call returns success and leaves nothing on the error queue. Only applications that use AES-SIV through the default provider and pass AAD in that order are exposed. The usual sequence, setting the tag and supplying AAD before the ciphertext, is unaffected, and OpenSSL's own TLS, QUIC…",
+  "severity": "low",
+  "cvss": {
+    "score": 3.7,
+    "vector": "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:N/I:L/A:N"
+  },
+  "scanner": "trivy",
+  "identifier": "CVE-2026-120666",
+  "location": "libcrypto3 3.5.9-r0",
+  "url": "https://avd.aquasec.com/nvd/cve-2026-120666",
+  "detected": "2026-12-04",
+  "status": "open",
+  "fixed": null,
+  "pullRequest": 59
+}
