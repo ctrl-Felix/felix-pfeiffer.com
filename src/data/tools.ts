@@ -191,7 +191,7 @@ export const toolInfos: ToolInfo[] = [
         },
         {
           question: "Are my searches stored?",
-          answer: "No. The domain you enter is sent through this server to crt.sh, the result is cached for two hours and never saved.",
+          answer: "No. The domain you enter is sent through this server to crt.sh, the result is cached for 12 hours and never saved.",
         },
       ],
     },
@@ -307,7 +307,7 @@ export const toolInfos: ToolInfo[] = [
         },
         {
           question: "Are my searches stored?",
-          answer: "No. The dates you pick are sent through this server to the Travelpayouts API, cached for two hours and never saved.",
+          answer: "No. The dates you pick are sent through this server to the Travelpayouts API, cached for 12 hours and never saved.",
         },
       ],
     },

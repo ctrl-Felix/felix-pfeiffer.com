@@ -6,7 +6,7 @@ import { clientIp, overMinuteLimit, secondsUntilAllowed } from "@/lib/rateLimit"
 
 const bucket = "flights";
 const perIp = 30;
-const cached = { "Cache-Control": "public, max-age=900" };
+const cached = { "Cache-Control": "public, max-age=43200" };
 
 function limited(retryAfter: number) {
   return Response.json(
