@@ -2,7 +2,8 @@ import { links } from "@/config";
 import AnalystWindow from "./analyst/AnalystWindow";
 import AptitudeWindow from "./aptitude/AptitudeWindow";
 import FinderWindow from "./FinderWindow";
-import { AnalystIcon, FinderIcon, GithubIcon, MailIcon, MarkdownFileIcon, PathsIcon, ProfileIcon, ReaderIcon, RecruiterIcon, StatsIcon, SeoIcon, ShieldIcon, ToolsIcon } from "./Icons";
+import FlightsWindow from "./flights/FlightsWindow";
+import { AnalystIcon, FinderIcon, FlightIcon, GithubIcon, MailIcon, MarkdownFileIcon, PathsIcon, ProfileIcon, ReaderIcon, RecruiterIcon, StatsIcon, SeoIcon, ShieldIcon, ToolsIcon } from "./Icons";
 import MailWindow from "./MailWindow";
 import PathsWindow from "./paths/PathsWindow";
 import ProfileWindow from "./ProfileWindow";
@@ -77,6 +78,13 @@ export const apps: App[] = [
     Icon: AnalystIcon,
     transient: true,
     window: { Content: AnalystWindow, width: 980, height: 700, minWidth: 420, minHeight: 360 },
+  },
+  {
+    id: "flights",
+    label: "Cheap Flights",
+    Icon: FlightIcon,
+    transient: true,
+    window: { Content: FlightsWindow, width: 760, height: 640, minWidth: 380, minHeight: 360 },
   },
   {
     id: "reader",

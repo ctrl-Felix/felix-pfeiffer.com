@@ -31,6 +31,7 @@
     "2621c04f8ddf0295": ["2026-10-07","claude-sonnet-5-5"],
     "26916fca9e81b46c": ["2026-10-07","claude-sonnet-5-5"],
     "2bd75df09b7fd49c": ["2026-10-11","claude-opus-5-5"],
+    "2d203dc3bab1f246": ["2026-12-04","claude-opus-5-5"],
     "2d9eff766dff4cfc": ["2026-10-23","claude-opus-5-5"],
     "2ded3857b9f3ff9b": ["2026-10-07","claude-sonnet-5-5"],
     "2ec97d25925276f8": ["2026-10-10","claude-sonnet-5-5"],
@@ -133,6 +134,7 @@
     "ad6a33dfc20f9263": ["2026-10-10","claude-sonnet-5-5"],
     "ad9d6567bbf9ea8d": ["2026-10-11","claude-opus-5-5"],
     "adfd93252efcc6eb": ["2026-10-10","claude-opus-5-5"],
+    "b31c0b1941d3fee7": ["2026-12-04","claude-opus-5-5"],
     "b3f8091ac058d4ad": ["2026-10-10","claude-sonnet-5-5"],
     "b44501b6e4f1e524": ["2026-10-10","claude-sonnet-5-5"],
     "b55b8b9ef3c6cbd5": ["2026-10-11","claude-opus-5-5"],
@@ -182,6 +184,7 @@
     "fa4586a127da8e51": ["2026-11-23","claude-opus-5-5"],
     "fa9b70b73b7f56a2": ["2026-10-07","claude-sonnet-5-5"],
     "fbfc19ae98365177": ["2026-10-10","claude-sonnet-5-5"],
+    "fc2dc1c18488a3c2": ["2026-12-04","claude-opus-5-5"],
     "fd1abb2f2eb93622": ["2026-10-10","claude-opus-5-5"],
     "ff47dfbb2cf2e6f0": ["2026-10-10","claude-sonnet-5-5"]
   }
