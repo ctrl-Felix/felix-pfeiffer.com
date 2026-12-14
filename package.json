@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "next": "16.5.1",
-    "nodemailer": "^10.6.5",
+    "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
